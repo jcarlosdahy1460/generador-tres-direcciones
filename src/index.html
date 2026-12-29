@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tres / Compiladores 2</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#ededeb;color:#181818;font:14px "Segoe UI",sans-serif}
+header{background:linear-gradient(110deg,#161616,#050505 65%,#292929);color:white;position:relative;overflow:hidden}
+.wrap{width:min(92%,1360px);margin:auto;position:relative}
+canvas{position:absolute;width:100%;height:100%;inset:0}
+nav,.bar,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+nav{height:58px;border-bottom:1px solid #ffffff36}
+small,nav,footer{font:12px Consolas,monospace;text-transform:uppercase;letter-spacing:1.6px}
+nav b{font:bold 22px Arial;letter-spacing:-1px}nav span{color:#ddd}
+h1{font:300 clamp(38px,5vw,72px)/.99 "Segoe UI Light","Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:2px;margin:25px 0 30px;transform:scaleX(.79);transform-origin:left}
+h1 strong{font-weight:700}
+button,select{background:transparent;border:1px solid #bcbcb9;padding:10px 15px;border-radius:5px;color:inherit;cursor:pointer;font:600 14px "Segoe UI",sans-serif}
+button:hover,select:hover{background:#ddd}button:focus-visible,select:focus-visible{outline:2px solid #888}
+.bar{margin:20px 0;flex-wrap:wrap}.row{flex-wrap:wrap}
+#run{background:#111;color:white;border-color:black;padding-inline:22px}#run:hover{background:#393939}
+main{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+section{overflow:hidden;border-radius:8px;background:white;border:1px solid #d6d6d3;min-width:0}
+.dark{background:#181818;color:#fafafa;border-color:#181818}
+.head{display:flex;align-items:center;padding:0 18px;height:56px;border-bottom:1px solid #8885;gap:18px;font-weight:600}
+.head button{padding:0;border:none;height:100%;border-radius:0;color:inherit;font-size:13px}
+.head button:hover{background:transparent;text-decoration:underline}
+.head button:last-child{margin-left:auto;font-weight:400}
+.head [aria-selected=true]{box-shadow:inset 0 -2px white}
+.head [aria-selected=false]{color:#aaa}
+.editor{display:flex;height:clamp(340px,47vh,650px);padding:16px 0}
+textarea,pre{margin:0;white-space:pre;font:15px/1.6 Consolas,monospace;tab-size:4}
+pre{overflow:hidden;color:#888;text-align:right;padding:0 12px;min-width:48px;border-right:1px solid #8884}
+textarea{resize:none;flex:1;min-width:0;border:0;background:none;color:inherit;padding:0 15px;outline:none}
+.editor:focus-within{box-shadow:inset 0 0 0 2px #999}
+#symbols{height:clamp(340px,47vh,650px);overflow:auto;padding:16px}
+table{border-collapse:collapse;width:100%;text-align:left;font:14px Consolas,monospace}
+th,td{padding:12px 7px;border-bottom:1px solid #444}th{color:#bbb;font:13px "Segoe UI",sans-serif}
+[hidden]{display:none!important}footer{padding:16px 0;letter-spacing:.5px;line-height:1.5}
+#error{background:#222;color:white;padding:12px;border-left:5px solid #888}
+@media(max-width:820px){main{grid-template-columns:1fr}nav span,footer span:last-child{display:none}.head{gap:10px;padding:0 10px}button,select{padding:9px}h1{font-size:36px}canvas{opacity:.5}}
+@media(max-width:1040px){main{grid-template-columns:1fr}}
+.head{gap:12px;padding:0 12px;flex-wrap:wrap;height:auto;min-height:56px}
+.head button{height:44px}
+.head select{font-size:13px;padding:5px}
+.head button:disabled{opacity:.5;cursor:default}
+#hint{line-height:1.6;color:#454545}
+#symbols th{position:sticky;top:-16px;background:#242424;white-space:nowrap}
+#symbols tbody tr:hover{background:#303030}
+#symbols td:empty::after{content:'—';color:#888}
+#symbols td{overflow-wrap:anywhere}
+#note{color:#ccc;line-height:1.45}
+.dark .head{gap:0 13px}
+@media(min-width:1041px) and (max-width:1280px){.dark .head{gap:0 9px}.dark .head button{font-size:12px}}
+</style>
+<header><canvas aria-hidden="true"></canvas><div class="wrap">
+<nav><b>/// TRES</b><span>Compiladores 02 &nbsp; / &nbsp; Rust</span><small>● Local</small></nav>
+<h1>Código de<br><strong>tres direcciones</strong></h1>
+</div></header>
+<div class="wrap">
+<div class="bar"><div class="row"><select id="examples" aria-label="Cargar ejemplo"><option value="" disabled selected>Cargar ejemplo</option></select><input type="file" id="file" accept=".py" hidden><button id="openPy">Abrir .py</button><button id="clearAll">Limpiar</button></div>
+<div class="row"><button id="validate">Validar</button><button id="run">Generar código &nbsp; →</button></div></div>
+<p id="error" role="alert" hidden></p>
+<main>
+<section><div class="head"><label for="source">Entrada</label><select id="lang" aria-label="Lenguaje"><option value="classic">Clásico</option><option value="python">Python</option></select><button id="reset">Restaurar ejemplo</button></div>
+<div class="editor"><pre aria-hidden="true"></pre><textarea id="source" wrap="off" spellcheck="false" placeholder="Escribe una instrucción…">{{ejemplo}}</textarea></div></section>
+<section class="dark"><div class="head"><button id="tabCode" aria-selected="true">Código 3D</button><button id="tabTriples" aria-selected="false">Triples</button><button id="tabQuads" aria-selected="false">Cuádruplos</button><button id="tabAsm" aria-selected="false">Ensamblador</button><button id="tabTable" aria-selected="false">Símbolos</button><button hidden id="save">↓ .s</button><button id="copy">Copiar</button></div>
+<div id="result" class="editor"><pre aria-hidden="true"></pre><textarea aria-label="Código generado" id="output" wrap="off" readonly placeholder="Genera el código para ver el resultado."></textarea></div>
+<div id="symbols" hidden><p id="note"></p><table><thead><tr></tr></thead><tbody></tbody></table></div>
+</section></main>
+<p id="hint" hidden></p><script type="text/plain" id="pythonExamples">
+i = 0
+suma = 0
+while i < 5:
+    if i == 0 or (i > 1 and not (i == 3)):
+        suma += i * 2
+    else:
+        suma += 1
+    i += 1
+print(suma)
+---
+x = 2 + 3 * 4
+print(x)
+---
+a = 12
+b = 3
+if a > b and not (b == 0):
+    x = a // b
+else:
+    x = 0
+print(x)
+---
+i = 0
+while i < 5:
+    i += 1
+print(i)
+---
+# La primera vuelta siempre se ejecuta
+i = 3
+primera = True
+while primera or i > 0:
+    primera = False
+    i -= 1
+print(i)
+---
+{{python}}
+</script>
+<footer><span id="status" role="status">Listo</span><span>Ctrl + Enter &nbsp; / &nbsp; Generar</span></footer>
+</div>
+<script>
+const $=id=>document.getElementById(id),src=$('source'),out=$('output'),statusText=$('status')
+const classic=[src.value.trimEnd(),'x = 2 + 3 * 4;','if (a > b AND NOT (b == 0)) {\n    x = a / b;\n} else {\n    x = 0;\n}', 'i = 0;\nwhile (i < 5) {\n    i = i + 1;\n}', 'i = 3;\ndo {\n    i = i - 1;\n} while (i > 0);']
+const python=$('pythonExamples').textContent.trim().replaceAll('\r','').split('\n---\n')
+const samples={classic,python}
+const titles=['Programa completo','Aritmética','If / Else','While','Do While']
+let language='classic', exampleIndex=0
+function updateExamples(){
+ const menu=$('examples')
+ const names=language==='python'?[...titles.slice(0,4),'Do While (equivalente)','For y print']:titles
+ menu.replaceChildren(new Option('Cargar ejemplo',''))
+ menu.options[0].disabled=true
+ names.forEach((name,i)=>menu.add(new Option(name,i)))
+ menu.selectedIndex=0
+}
+let code3='',assembly='',version=0, copyText=''
+const tables={
+ Table:{headers:['Variable','1.ª línea','Asignaciones','Lecturas'],note:'Conteo en el código fuente. Se excluyen los temporales.'},
+ Triples:{headers:['N.º','Operador','Argumento 1','Argumento 2'],note:'(0) indica el resultado de la fila 0. En una asignación, el primer argumento es el destino y el segundo es el valor.'},
+ Quads:{headers:['N.º','Operador','Argumento 1','Argumento 2','Resultado'],note:'La última columna contiene el resultado de la operación o la etiqueta de destino de un salto.'}
+}
+function lines(el){
+ const gutter=el.previousElementSibling
+ gutter.textContent=el.value.split('\n').map((_,i)=>i+1).join('\n')
+ el.onscroll=()=>gutter.scrollTop=el.scrollTop
+ el.onscroll()
+}
+function renderTable(name){
+ const table=tables[name], head=document.querySelector('thead tr'), body=document.querySelector('tbody')
+ head.replaceChildren();body.replaceChildren()
+ for(const title of table.headers){
+  const th=document.createElement('th');th.textContent=title;head.append(th)
+ }
+ const data=table.data?table.data.split('\n'):[]
+ $('note').textContent=data.length?table.note:'Pulsa Generar código para ver la tabla.'
+ const lines=[table.headers.join('\t')]
+ data.forEach((row,index)=>{
+  const fields=row.split('\t')
+  if(name!=='Table')fields.unshift(String(index))
+  const tr=body.insertRow()
+  for(const field of fields)tr.insertCell().textContent=field
+  lines.push(fields.join('\t'))
+ })
+ $('symbols').scrollTop=0
+ return data.length?lines.join('\n'):''
+}
+function tab(name){
+ const table=tables[name],asm=name==='Asm'
+ for(const btn of document.querySelectorAll('.dark .head [aria-selected]')){
+  btn.setAttribute('aria-selected',btn.id==='tab'+name)
+ }
+ $('symbols').hidden=!table;$('result').hidden=!!table
+ if(table)copyText=renderTable(name)
+ else{
+  out.value=asm?assembly:code3;out.scrollTop=0;lines(out);copyText=out.value
+ }
+ $('copy').disabled=!copyText
+ $('save').hidden=!asm||!assembly.startsWith('.intel')
+ const py=$('lang').value==='python'
+ $('hint').hidden=!py&&!asm
+ $('hint').textContent=asm?'Windows x86-64 · Sintaxis Intel (GNU/LLVM) · Enteros de 64 bits. '+(py?'En Python usa // para división entera.':'La división / es entera.'):'Python · Asignaciones, if/elif/else, while, for con range y print numérico. Se analiza el texto sin ejecutarlo.'
+ if(asm&&!assembly)out.placeholder='Pulsa Generar código para ver el ensamblador.'
+ else out.placeholder='Genera el código para ver el resultado.'
+}
+function clearResult(){
+ version++;code3=assembly='';lines(src);for(const table of Object.values(tables))table.data=''
+ document.querySelector('tbody').replaceChildren()
+ $('note').textContent='Valida el programa para consultar sus variables.'
+ $('error').hidden=true;statusText.textContent='Pendiente de validación';tab('Code')
+}
+async function analyze(generate){
+ clearResult();const ticket=version
+ try{
+ const r=await fetch('/generar',{method:'POST',headers:{'X-Editor':$('lang').value},body:src.value})
+ const text=await r.text()
+ if(ticket!==version)return
+ if(!r.ok)throw Error(text)
+ const [code,data,assembler,triples,quads]=text.split('\x1e')
+ tables.Table.data=data
+ if(generate){code3=code;assembly=assembler;tables.Triples.data=triples;tables.Quads.data=quads}
+ const count=data?data.split('\n').length:0
+ statusText.textContent='Sintaxis válida  /  Variables: '+count+(generate?'  /  Líneas generadas: '+code.split('\n').length:'')
+ tab(generate?'Code':'Table')
+ }catch(e){
+ if(ticket!==version)return
+ $('error').hidden=false;$('error').textContent=e instanceof TypeError?'Conexión perdida. Inicia el proyecto desde RustRover.':e.message
+ statusText.textContent='Revisa la entrada'
+ }
+}
+src.oninput=clearResult
+$('lang').onchange=()=>{
+ const intact=src.value===samples[language][exampleIndex]
+ language=$('lang').value
+ if(exampleIndex>=samples[language].length)exampleIndex=0
+ updateExamples()
+ if(intact)loadExample(exampleIndex)
+ else clearResult()
+}
+for(const name of ['Code','Triples','Quads','Asm','Table'])$('tab'+name).onclick=()=>tab(name)
+$('openPy').onclick=()=>$('file').click()
+$('file').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return
+ e.target.value=''
+ if(file.size>65536){$('error').hidden=false;$('error').textContent='El archivo supera los 64 KiB.';return}
+ src.value=await file.text();language=$('lang').value='python';exampleIndex=0;updateExamples();src.scrollTop=0;analyze(true)
+}
+$('save').onclick=()=>{
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([assembly],{type:'text/plain'}))
+ a.download='programa.s';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+
+$('run').onclick=()=>analyze(true);$('validate').onclick=()=>analyze(false)
+$('clearAll').onclick=()=>{src.value='';clearResult();src.focus()}
+function loadExample(i){
+ exampleIndex=i
+ src.value=samples[language][i]
+ src.scrollTop=0
+ analyze(true)
+}
+$('reset').onclick=()=>loadExample(exampleIndex)
+$('examples').onchange=e=>{loadExample(Number(e.target.value));e.target.selectedIndex=0}
+document.onkeydown=e=>{if(e.ctrlKey&&e.key==='Enter'){e.preventDefault();analyze(true)}}
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(copyText);statusText.textContent='Copiado al portapapeles'}
+ catch{statusText.textContent='Selecciona el contenido y pulsa Ctrl+C'}
+}
+// Onda monocromática dibujada localmente.
+function wave(){
+ const c=document.querySelector('canvas'),g=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight
+ c.width=w*2;c.height=h*2;g.scale(2,2)
+ const ink=g.createLinearGradient(w*.3,0,w,0)
+ ink.addColorStop(0,'transparent');ink.addColorStop(.55,'#ffffffaa');ink.addColorStop(1,'#ffffff35')
+ g.strokeStyle=ink;g.lineWidth=.65
+ for(let j=0;j<100;j++){
+ g.beginPath()
+ for(let x=w*.3;x<=w;x+=2){
+ const u=x/w,t=j/100
+ const y=h*(.77+.32*t-.55*Math.exp(-(((u-.68-.16*t)/.14)**2))+.07*Math.sin(u*22+t*5))
+ g.lineTo(x,y)
+ }
+ g.stroke()
+ }
+}
+window.onresize=wave;wave();updateExamples();loadExample(0)
+</script></html>
