@@ -1,4 +1,10 @@
 # Tres web
+
+[Usar la aplicación](https://jcarlosdahy1460.github.io/generador-tres-direcciones/) · [Guía paso a paso para la defensa](DEFENSA.md)
+
+Generador de código de tres direcciones en Rust. La versión de GitHub Pages usa WebAssembly y carga Pyodide desde jsDelivr cuando se selecciona Python.
+
+## Ejecución local
 Descomprime el ZIP y abre la carpeta que contiene Cargo.toml desde File > Open en RustRover.
 Abre src/main.rs y pulsa el triángulo verde junto a fn main(). Elige Run.
 En Windows se abre el navegador. Si no aparece, abre la dirección que imprime la consola.
@@ -53,3 +59,7 @@ Selecciona Python antes de abrir Cargar ejemplo. El menú incluye Programa compl
 If / Else, While, Do While (equivalente con una primera vuelta obligatoria) y For y print.
 Si cambias de lenguaje con un ejemplo intacto, se carga su equivalente cuando existe.
 Si modificaste el texto, se conserva. Restaurar ejemplo recupera el último ejemplo seleccionado.
+
+## Actualizar la versión publicada
+Instala el destino con rustup target add wasm32-unknown-unknown y ejecuta python publicar.py desde la raíz. El script regenera docs/ a partir de src/. Comprueba los cambios, ejecuta cargo test y sube los archivos actualizados a la rama main. GitHub Pages publica la carpeta docs/.
+
