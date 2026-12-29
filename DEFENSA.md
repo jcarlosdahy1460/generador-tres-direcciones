@@ -11,7 +11,7 @@
 1. En [main.rs](src/main.rs), busca fn main. Cuando ejecutas cargo run, TcpListener escucha en tu computadora. Intenta el puerto 7878 y, si ya está ocupado, pide otro puerto disponible. En Windows abre el navegador. El ciclo incoming recibe conexiones y crea un hilo para atender cada una.
 2. En atender, GET / devuelve la interfaz. include_str! incorpora los archivos de texto al compilar. Por eso debes recompilar si cambias el HTML. En [index.html](src/index.html), analyze recoge el texto y lo envía a POST /generar. La cabecera X-Editor indica el lenguaje.
 3. En [traductor.rs](src/traductor.rs), procesar elige el lector. El clásico usa Rust. El de Python inicia un intérprete aislado y le pasa el texto por la entrada estándar. Ambos devuelven código 3D y símbolos.
-4. resultados llama a ensamblador::traducir y tablas::construir. Los cinco resultados viajan como texto separado por el carácter de control hexadecimal 1E. JavaScript separa los campos y muestra la pestaña seleccionada. Validar usa el mismo análisis, pero solo presenta los símbolos y el estado.
+4. resultados llama a ensamblador::traducir y tablas::construir. Los seis resultados viajan como texto separado por el carácter de control hexadecimal 1E. JavaScript separa los campos y muestra la pestaña seleccionada. Validar usa el mismo análisis, pero solo presenta los símbolos y el estado.
 5. En la página pública cambia el transporte. [web.js](src/web.js) pasa bytes UTF-8 a [web.rs](src/web.rs), compilado a WebAssembly. No se necesita el servidor de tu PC. El modo Python carga Pyodide a través de internet. El lector fijo analiza el texto del editor como datos.
 
 ## 3. Primera demostración en modo Clásico
@@ -101,3 +101,11 @@ En if/else, ifFalse salta al bloque alternativo. El goto al final de la rama ver
 | BTreeMap | Guarda datos por clave ordenada, como los nombres de las variables. |
 
 Antes de presentar, ejecuta cargo test en la terminal de RustRover. Practica las tres demostraciones y predice la primera instrucción antes de pulsar el botón.
+
+## 8. Demostrar la optimización
+
+Elige Aritmética y compara Código 3D con Optimizado. En [optimizador.rs](src/optimizador.rs) se combinan operaciones con constantes enteras y se eliminan copias de temporales cuando solo se usan una vez en la instrucción siguiente. Se respetan los límites de los bloques y se conservan las variables del usuario.
+
+Para x = 2 + 3 * 4; primero se calcula 3 * 4, después 2 + 12 y finalmente queda x = 14. Las instrucciones bajan de 3 a 1. El porcentaje de reducción es (3 − 1) / 3 × 100 = 66,67 %. El texto pasa de 29 a 6 bytes, una reducción de 79,31 %. Las etiquetas no cuentan como instrucciones, pero sus caracteres y los saltos de línea sí ocupan bytes.
+
+Prueba x = 5; para mostrar un caso sin cambios. Los porcentajes describen la representación intermedia. No miden velocidad de ejecución ni tamaño del ejecutable. Las demás pestañas conservan la versión original para poder compararla.

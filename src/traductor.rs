@@ -44,11 +44,12 @@ pub fn procesar(texto: &str, python: bool) -> Result<String, String> {
 }
 
 pub fn resultados(codigo: String, tabla: String, python: bool) -> Result<String, String> {
+    let optimizado = crate::optimizador::optimizar(&codigo, &tabla, python);
     let asm = ensamblador::traducir(&codigo, python)
         .unwrap_or_else(|e| format!("Ensamblador no disponible. {e}"));
     let (triples, cuadruplos) = crate::tablas::construir(&codigo, &tabla)?;
     Ok(format!(
-        "{codigo}\x1e{tabla}\x1e{asm}\x1e{triples}\x1e{cuadruplos}"
+        "{codigo}\x1e{tabla}\x1e{asm}\x1e{triples}\x1e{cuadruplos}\x1e{optimizado}"
     ))
 }
 
@@ -113,7 +114,7 @@ fn ejemplos_python_del_menu() {
     for ejemplo in ejemplos.split("\n---\n") {
         let respuesta = procesar(ejemplo, true).unwrap();
         let campos: Vec<_> = respuesta.split('\x1e').collect();
-        assert_eq!(campos.len(), 5);
+        assert_eq!(campos.len(), 6);
         assert!(campos[2].starts_with(".intel"));
         assert!(campos.iter().all(|campo| !campo.is_empty()));
     }

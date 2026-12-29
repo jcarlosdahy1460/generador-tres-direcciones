@@ -50,6 +50,18 @@ th,td{padding:12px 7px;border-bottom:1px solid #444}th{color:#bbb;font:13px "Seg
 #note{color:#ccc;line-height:1.45}
 .dark .head{gap:0 13px}
 @media(min-width:1041px) and (max-width:1280px){.dark .head{gap:0 9px}.dark .head button{font-size:12px}}
+#metrics{padding:15px 18px;background:#252525;border-bottom:1px solid #555}
+#metrics strong{font-size:16px}
+#metrics .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.stats div{display:grid;gap:4px;color:#ccc;font-size:13px}
+.stats b{color:white;font:600 17px Consolas,monospace}
+.stats meter{width:100%;height:6px;appearance:none;background:#505050;border:0}
+.stats meter::-webkit-meter-bar{background:#505050;border:none}
+.stats meter::-webkit-meter-optimum-value{background:white}
+.stats meter::-moz-meter-bar{background:white}
+#metrics p{margin:0;color:#ccc;font-size:13px}
+.dark .head{padding:0 12px;gap:0 14px}
+@media(max-width:1350px){.dark .head{gap:0 10px}.dark .head button{font-size:12px}}
 </style>
 <header><canvas aria-hidden="true"></canvas><div class="wrap">
 <nav><b>/// TRES</b><span>Compiladores 02 &nbsp; / &nbsp; Rust</span><small>● Local</small></nav>
@@ -62,7 +74,14 @@ th,td{padding:12px 7px;border-bottom:1px solid #444}th{color:#bbb;font:13px "Seg
 <main>
 <section><div class="head"><label for="source">Entrada</label><select id="lang" aria-label="Lenguaje"><option value="classic">Clásico</option><option value="python">Python</option></select><button id="reset">Restaurar ejemplo</button></div>
 <div class="editor"><pre aria-hidden="true"></pre><textarea id="source" wrap="off" spellcheck="false" placeholder="Escribe una instrucción…">{{ejemplo}}</textarea></div></section>
-<section class="dark"><div class="head"><button id="tabCode" aria-selected="true">Código 3D</button><button id="tabTriples" aria-selected="false">Triples</button><button id="tabQuads" aria-selected="false">Cuádruplos</button><button id="tabAsm" aria-selected="false">Ensamblador</button><button id="tabTable" aria-selected="false">Símbolos</button><button hidden id="save">↓ .s</button><button id="copy">Copiar</button></div>
+<section class="dark"><div class="head"><button id="tabCode" aria-selected="true">Código 3D</button><button id="tabOpt" aria-selected="false">Optimizado</button><button id="tabTriples" aria-selected="false">Triples</button><button id="tabQuads" aria-selected="false">Cuádruplos</button><button id="tabAsm" aria-selected="false">Ensamblador</button><button id="tabTable" aria-selected="false">Símbolos</button><button hidden id="save">↓ .s</button><button id="copy">Copiar</button></div>
+<div id="metrics" hidden aria-live="polite">
+<strong id="summary"></strong>
+<div class="stats">
+<div>Instrucciones<b id="counts"></b><meter aria-label="Reducción de instrucciones" id="countBar" max="100"></meter><span id="countDelta"></span></div>
+<div>Tamaño del código 3D<b id="sizes"></b><meter aria-label="Reducción en bytes" id="sizeBar" max="100"></meter><span id="sizeDelta"></span></div>
+</div><p>Se mide el texto en UTF-8. Las etiquetas se excluyen del conteo de instrucciones.</p>
+</div>
 <div id="result" class="editor"><pre aria-hidden="true"></pre><textarea aria-label="Código generado" id="output" wrap="off" readonly placeholder="Genera el código para ver el resultado."></textarea></div>
 <div id="symbols" hidden><p id="note"></p><table><thead><tr></tr></thead><tbody></tbody></table></div>
 </section></main>
@@ -120,7 +139,7 @@ function updateExamples(){
  names.forEach((name,i)=>menu.add(new Option(name,i)))
  menu.selectedIndex=0
 }
-let code3='',assembly='',version=0, copyText=''
+let optimized='',code3='',assembly='',version=0, copyText=''
 const tables={
  Table:{headers:['Variable','1.ª línea','Asignaciones','Lecturas'],note:'Conteo en el código fuente. Se excluyen los temporales.'},
  Triples:{headers:['N.º','Operador','Argumento 1','Argumento 2'],note:'(0) indica el resultado de la fila 0. En una asignación, el primer argumento es el destino y el segundo es el valor.'},
@@ -151,7 +170,26 @@ function renderTable(name){
  $('symbols').scrollTop=0
  return data.length?lines.join('\n'):''
 }
+function showMetrics(){
+ const instructions=text=>text.split('\n').filter(row=>row.trim()&&!row.endsWith(':')).length
+ const bytes=text=>new TextEncoder().encode(text).length
+ const before=instructions(code3), after=instructions(optimized)
+ const size=bytes(code3), finalSize=bytes(optimized)
+ function metric(prefix,a,b,unit){
+  const diff=a-b,ratio=a?100*diff/a:0
+  $(prefix+'Bar').value=Math.max(0,ratio)
+  const percent=Math.abs(ratio).toLocaleString('es-ES',{maximumFractionDigits:2})
+  $(prefix+'Delta').textContent=diff===0?'Sin cambios · 0 %':Math.abs(diff)+' '+(Math.abs(diff)===1?unit:unit==='byte'?'bytes':'instrucciones')+(diff>0?' menos':' más')+' · '+percent+' %'
+ }
+ $('summary').textContent=code3===optimized?'Sin cambios · 0 % de reducción':'Código optimizado'
+ $('counts').textContent=before+' → '+after
+ $('sizes').textContent=size+' B → '+finalSize+' B'
+ metric('count',before,after,'instrucción')
+ metric('size',size,finalSize,'byte')
+}
 function tab(name){
+ $('metrics').hidden=name!=='Opt'||!optimized
+ if(!$('metrics').hidden)showMetrics()
  const table=tables[name],asm=name==='Asm'
  for(const btn of document.querySelectorAll('.dark .head [aria-selected]')){
   btn.setAttribute('aria-selected',btn.id==='tab'+name)
@@ -159,18 +197,19 @@ function tab(name){
  $('symbols').hidden=!table;$('result').hidden=!!table
  if(table)copyText=renderTable(name)
  else{
-  out.value=asm?assembly:code3;out.scrollTop=0;lines(out);copyText=out.value
+  out.value=asm?assembly:name==='Opt'?optimized:code3;out.scrollTop=0;lines(out);copyText=out.value
  }
  $('copy').disabled=!copyText
  $('save').hidden=!asm||!assembly.startsWith('.intel')
  const py=$('lang').value==='python'
  $('hint').hidden=!py&&!asm
  $('hint').textContent=asm?'Windows x86-64 · Sintaxis Intel (GNU/LLVM) · Enteros de 64 bits. '+(py?'En Python usa // para división entera.':'La división / es entera.'):'Python · Asignaciones, if/elif/else, while, for con range y print numérico. Se analiza el texto sin ejecutarlo.'
- if(asm&&!assembly)out.placeholder='Pulsa Generar código para ver el ensamblador.'
+ if(name==='Opt'&&!optimized)out.placeholder='Pulsa Generar código para ver la optimización.'
+ else if(asm&&!assembly)out.placeholder='Pulsa Generar código para ver el ensamblador.'
  else out.placeholder='Genera el código para ver el resultado.'
 }
 function clearResult(){
- version++;code3=assembly='';lines(src);for(const table of Object.values(tables))table.data=''
+ version++;optimized=code3=assembly='';lines(src);for(const table of Object.values(tables))table.data=''
  document.querySelector('tbody').replaceChildren()
  $('note').textContent='Valida el programa para consultar sus variables.'
  $('error').hidden=true;statusText.textContent='Pendiente de validación';tab('Code')
@@ -182,9 +221,9 @@ async function analyze(generate){
  const text=await r.text()
  if(ticket!==version)return
  if(!r.ok)throw Error(text)
- const [code,data,assembler,triples,quads]=text.split('\x1e')
+ const [code,data,assembler,triples,quads,opt]=text.split('\x1e')
  tables.Table.data=data
- if(generate){code3=code;assembly=assembler;tables.Triples.data=triples;tables.Quads.data=quads}
+ if(generate){optimized=opt;code3=code;assembly=assembler;tables.Triples.data=triples;tables.Quads.data=quads}
  const count=data?data.split('\n').length:0
  statusText.textContent='Sintaxis válida  /  Variables: '+count+(generate?'  /  Líneas generadas: '+code.split('\n').length:'')
  tab(generate?'Code':'Table')
@@ -203,7 +242,7 @@ $('lang').onchange=()=>{
  if(intact)loadExample(exampleIndex)
  else clearResult()
 }
-for(const name of ['Code','Triples','Quads','Asm','Table'])$('tab'+name).onclick=()=>tab(name)
+for(const name of ['Code','Opt','Triples','Quads','Asm','Table'])$('tab'+name).onclick=()=>tab(name)
 $('openPy').onclick=()=>$('file').click()
 $('file').onchange=async e=>{
  const file=e.target.files[0];if(!file)return

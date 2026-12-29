@@ -1,6 +1,7 @@
 // Punto de entrada de la página estática. Compilar con publicar.py.
 mod ensamblador;
 mod generador;
+mod optimizador;
 mod tablas;
 mod traductor;
 use std::cell::RefCell;

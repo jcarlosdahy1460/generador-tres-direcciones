@@ -63,3 +63,6 @@ Si modificaste el texto, se conserva. Restaurar ejemplo recupera el último ejem
 ## Actualizar la versión publicada
 Instala el destino con rustup target add wasm32-unknown-unknown y ejecuta python publicar.py desde la raíz. El script regenera docs/ a partir de src/. Comprueba los cambios, ejecuta cargo test y sube los archivos actualizados a la rama main. GitHub Pages publica la carpeta docs/.
 
+
+## Optimización
+Selecciona Aritmética y abre Optimizado para comparar el número de instrucciones y los bytes UTF-8 antes y después. La reducción es (original − optimizado) / original × 100. Las etiquetas solo cuentan para el tamaño en bytes. La pestaña Código 3D, el ensamblador y las tablas conservan la versión original.

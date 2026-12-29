@@ -1,5 +1,7 @@
+
 mod ensamblador;
 mod generador;
+mod optimizador;
 mod tablas;
 mod traductor;
 use std::{
